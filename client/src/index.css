@@ -1,0 +1,134 @@
+/* NUST Sports Complex global theme */
+:root {
+  --nust-blue: #003366;
+  --nust-blue-dark: #002244;
+  --nust-gold: #fab900;
+  --nust-gold-dark: #d99e00;
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background-color: #f9fafb;
+  color: #1f2937;
+}
+
+/* Brand color utilities */
+.bg-nust-blue { background-color: var(--nust-blue) !important; }
+.text-nust-blue { color: var(--nust-blue) !important; }
+.bg-nust-gold { background-color: var(--nust-gold) !important; }
+.text-nust-gold { color: var(--nust-gold) !important; }
+.border-nust-blue { border-color: var(--nust-blue) !important; }
+.border-nust-gold { border-color: var(--nust-gold) !important; }
+
+/* Brand buttons */
+.btn-nust {
+  background-color: var(--nust-blue);
+  color: #fff;
+  border: none;
+}
+.btn-nust:hover,
+.btn-nust:focus {
+  background-color: var(--nust-blue-dark);
+  color: #fff;
+}
+
+.btn-nust-gold {
+  background-color: var(--nust-gold);
+  color: #fff;
+  border: none;
+}
+.btn-nust-gold:hover,
+.btn-nust-gold:focus {
+  background-color: var(--nust-gold-dark);
+  color: #fff;
+}
+
+.btn-outline-nust {
+  border: 2px solid var(--nust-blue);
+  color: var(--nust-blue);
+  background: transparent;
+}
+.btn-outline-nust:hover {
+  background-color: var(--nust-blue);
+  color: #fff;
+}
+
+/* Cards: softer shadow, more rounding than Bootstrap default */
+.card {
+  border: none;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+}
+
+/* Reusable card hover lift */
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Hero overlay (used on Home + login banner) */
+.hero-overlay {
+  background: linear-gradient(rgba(0, 51, 102, 0.75), rgba(0, 51, 102, 0.85));
+}
+
+/* Gradient banner used for membership CTA + dashboard welcome */
+.gradient-blue {
+  background: linear-gradient(135deg, #003366 0%, #0055aa 100%);
+}
+
+/* Animations */
+.fade-in {
+  animation: fadeIn 0.6s ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Avatar circle for user profile */
+.avatar-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--nust-blue);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* Top color bar for facility-timing cards */
+.facility-card-top {
+  height: 4px;
+  border-radius: 12px 12px 0 0;
+}
+
+/* Split-screen auth page (Login / Register) */
+.auth-split {
+  min-height: calc(100vh - 56px); /* account for navbar */
+}
+.auth-side {
+  background-color: var(--nust-blue);
+  color: #fff;
+}
+
+/* Footer */
+.site-footer {
+  background-color: var(--nust-blue);
+  color: #cbd5e1;
+}
+.site-footer a { color: #cbd5e1; text-decoration: none; }
+.site-footer a:hover { color: var(--nust-gold); }
+
+/* Form focus uses brand blue rather than default Bootstrap blue */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--nust-blue);
+  box-shadow: 0 0 0 0.2rem rgba(0, 51, 102, 0.15);
+}

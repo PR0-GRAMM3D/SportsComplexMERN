@@ -1,0 +1,16 @@
+{
+  "name": "sportscomplexmern",
+  "version": "1.0.0",
+  "description": "ProSports Complex - Full MERN Stack Application",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "npm run dev --prefix server",
+    "client": "npm run dev --prefix client",
+    "seed": "node server/seed.js",
+    "build": "npm run build --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "license": "ISC"
+}

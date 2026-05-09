@@ -1,0 +1,19 @@
+const mongoose = require('mongoose');
+
+// A Staff document attaches "staff role" privileges to a User. The presence of a
+// Staff row for a user is what `staffOnly` middleware checks.
+const staffSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      unique: true,
+    },
+    // Facilities this staff is responsible for. Used on the staff dashboard.
+    facilities: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Facility' }],
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('Staff', staffSchema);
