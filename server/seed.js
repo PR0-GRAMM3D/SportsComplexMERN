@@ -94,7 +94,7 @@ const seed = async () => {
     // The model's pre-save hook hashes the password for us.
     const admin = await User.create({
       username: 'admin',
-      email: 'admin@nust.example.com',
+      email: 'admin@nust.edu.pk',
       password: 'admin123',
       firstName: 'Admin',
       lastName: 'User',
@@ -105,6 +105,7 @@ const seed = async () => {
     const staff = await Staff.create({
       user: admin._id,
       facilities: facilities.map((f) => f._id),
+      isAdmin: true,
     });
 
     // Drop a sample assignment so the staff dashboard isn't empty out of the box.

@@ -79,4 +79,12 @@ const staffOnly = async (req, res, next) => {
   }
 };
 
-module.exports = { protect, optionalAuth, staffOnly };
+// `staffAdminOnly` must run AFTER `staffOnly`. Restricts to staff with isAdmin flag.
+const staffAdminOnly = (req, res, next) => {
+  if (!req.staff || !req.staff.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: admin access only' });
+  }
+  next();
+};
+
+module.exports = { protect, optionalAuth, staffOnly, staffAdminOnly };

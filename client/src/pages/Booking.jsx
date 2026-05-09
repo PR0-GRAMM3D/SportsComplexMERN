@@ -25,7 +25,7 @@ export default function Booking() {
   useEffect(() => {
     const loadFacilities = async () => {
       try {
-        const { data } = await API.get('/api/facilities')
+        const { data } = await API.get('/facilities')
         setFacilities(data.facilities || [])
       } catch (err) {
         setError(getErrorMessage(err, 'Failed to load facilities'))
@@ -45,7 +45,7 @@ export default function Booking() {
     setAvailability(null)
 
     try {
-      const { data } = await API.get(`/api/facilities/${facilityId}/rate`)
+      const { data } = await API.get(`/facilities/${facilityId}/rate`)
       setRate(data)
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load facility rate'))
@@ -58,7 +58,7 @@ export default function Booking() {
     if (!form.facilityId || !timing) return
 
     try {
-      const { data } = await API.get(`/api/facilities/${form.facilityId}/availability`, {
+      const { data } = await API.get(`/facilities/${form.facilityId}/availability`, {
         params: { timing },
       })
       setAvailability(data)
@@ -83,7 +83,7 @@ export default function Booking() {
 
     setSubmitting(true)
     try {
-      await API.post('/api/bookings', {
+      await API.post('/bookings', {
         facilityId: form.facilityId,
         timing: form.timing,
         paymentMethod: form.paymentMethod,

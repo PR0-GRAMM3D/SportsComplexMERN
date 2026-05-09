@@ -10,8 +10,9 @@ const staffSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
-    // Facilities this staff is responsible for. Used on the staff dashboard.
     facilities: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Facility' }],
+    // Admin staff can access the assignment management panel.
+    isAdmin: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

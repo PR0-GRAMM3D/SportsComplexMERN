@@ -1,12 +1,13 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import NustLogo from './NustLogo'
 
 /**
  * Slim navbar for the /staff/* section. Same shape as Navbar but branded
  * "Staff Portal" and only exposes staff-relevant routes.
  */
 export default function StaffNavbar() {
-  const { user, logout } = useAuth()
+  const { user, logout, isAdmin } = useAuth()
   const navigate = useNavigate()
 
   const handleLogout = () => {
@@ -18,12 +19,7 @@ export default function StaffNavbar() {
     <nav className="navbar navbar-expand-lg bg-white sticky-top shadow-sm">
       <div className="container">
         <Link to="/staff/dashboard" className="navbar-brand d-flex align-items-center">
-          <div
-            className="d-flex align-items-center justify-content-center rounded-circle bg-nust-blue text-white fw-bold me-2"
-            style={{ width: 40, height: 40 }}
-          >
-            N
-          </div>
+          <NustLogo size={40} className="me-2" />
           <div className="d-flex flex-column lh-1">
             <span className="fw-bold text-nust-blue" style={{ fontSize: '1.1rem' }}>NUST</span>
             <span className="text-nust-gold" style={{ fontSize: '0.75rem' }}>Staff Portal</span>
@@ -42,9 +38,18 @@ export default function StaffNavbar() {
         <div className="collapse navbar-collapse" id="staffNavbar">
           <ul className="navbar-nav me-auto mb-2 mb-lg-0">
             {user && (
-              <li className="nav-item">
-                <NavLink to="/staff/dashboard" className="nav-link">Dashboard</NavLink>
-              </li>
+              <>
+                <li className="nav-item">
+                  <NavLink to="/staff/dashboard" className="nav-link">Dashboard</NavLink>
+                </li>
+                {isAdmin && (
+                  <li className="nav-item">
+                    <NavLink to="/staff/admin" className="nav-link">
+                      <i className="fas fa-shield-alt me-1"></i>Admin
+                    </NavLink>
+                  </li>
+                )}
+              </>
             )}
           </ul>
 

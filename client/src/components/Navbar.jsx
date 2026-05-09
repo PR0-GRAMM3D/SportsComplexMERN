@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import NustLogo from './NustLogo'
 
 /**
  * Public + authenticated navbar (mirrors layout.html in the Django project).
@@ -21,12 +22,7 @@ export default function Navbar() {
       <div className="container">
         {/* Brand: NUST + gold "Sports Complex" subtitle, matching layout.html */}
         <Link to="/" className="navbar-brand d-flex align-items-center">
-          <div
-            className="d-flex align-items-center justify-content-center rounded-circle bg-nust-blue text-white fw-bold me-2"
-            style={{ width: 40, height: 40 }}
-          >
-            N
-          </div>
+          <NustLogo size={40} className="me-2" />
           <div className="d-flex flex-column lh-1">
             <span className="fw-bold text-nust-blue" style={{ fontSize: '1.1rem' }}>NUST</span>
             <span className="text-nust-gold" style={{ fontSize: '0.75rem' }}>Sports Complex</span>

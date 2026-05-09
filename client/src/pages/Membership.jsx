@@ -23,8 +23,8 @@ export default function Membership() {
     const load = async () => {
       try {
         const [facRes, rateRes] = await Promise.all([
-          API.get('/api/facilities?availabilityType=membership_only,both'),
-          API.get('/api/memberships/rates'),
+          API.get('/facilities?availabilityType=membership_only,both'),
+          API.get('/memberships/rates'),
         ])
         setFacilities(facRes.data.facilities || [])
         setRates(rateRes.data)
@@ -79,7 +79,7 @@ export default function Membership() {
 
     setSubmitting(true)
     try {
-      await API.post('/api/memberships', {
+      await API.post('/memberships', {
         facilities: selectedFacilities,
         paymentMethod: form.paymentMethod,
       })

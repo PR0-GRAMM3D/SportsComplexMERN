@@ -13,7 +13,7 @@ export default function StaffDashboard() {
   useEffect(() => {
     const loadDashboard = async () => {
       try {
-        const { data } = await API.get('/api/staff/dashboard')
+        const { data } = await API.get('/staff/dashboard')
         setDashboard(data)
       } catch (err) {
         setError(getErrorMessage(err, 'Failed to load staff dashboard'))
@@ -28,10 +28,10 @@ export default function StaffDashboard() {
   const toggleAssignment = async (assignmentId) => {
     setTogglingId(assignmentId)
     try {
-      await API.put(`/api/staff/assignments/${assignmentId}/toggle`)
+      await API.put(`/staff/assignments/${assignmentId}/toggle`)
       // Reload dashboard after toggle
       setLoading(true)
-      const { data } = await API.get('/api/staff/dashboard')
+      const { data } = await API.get('/staff/dashboard')
       setDashboard(data)
       setError('')
     } catch (err) {
@@ -68,7 +68,7 @@ export default function StaffDashboard() {
     setLoading(true)
     setError('')
     try {
-      const { data } = await API.get('/api/staff/dashboard')
+      const { data } = await API.get('/staff/dashboard')
       setDashboard(data)
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load staff dashboard'))

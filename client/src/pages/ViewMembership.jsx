@@ -12,7 +12,7 @@ export default function ViewMembership() {
   useEffect(() => {
     const load = async () => {
       try {
-        const { data } = await API.get('/api/memberships/active')
+        const { data } = await API.get('/memberships/active')
         setMembership(data.membership)
       } catch (err) {
         setError(getErrorMessage(err, 'No active membership found'))

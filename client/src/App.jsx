@@ -15,6 +15,7 @@ import Membership from './pages/Membership'
 import ViewMembership from './pages/ViewMembership'
 import StaffLogin from './pages/StaffLogin'
 import StaffDashboard from './pages/StaffDashboard'
+import AdminPanel from './pages/AdminPanel'
 import NotFound from './pages/NotFound'
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
 
           <Route path="/staff/login" element={<StaffLogin />} />
           <Route path="/staff/dashboard" element={<ProtectedRoute staffOnly><StaffDashboard /></ProtectedRoute>} />
+          <Route path="/staff/admin" element={<ProtectedRoute staffOnly><AdminPanel /></ProtectedRoute>} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

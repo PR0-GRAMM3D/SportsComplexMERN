@@ -1,6 +1,25 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User.model');
 
+// Only NUST organisational email domains are accepted at registration.
+const ALLOWED_DOMAINS = [
+  'nust.edu.pk',
+  'seecs.edu.pk',
+  'sns.edu.pk',
+  'scme.edu.pk',
+  'nbs.edu.pk',
+  's3h.edu.pk',
+  'nls.edu.pk',
+  'smme.edu.pk',
+  'nshs.edu.pk',
+  'igis.edu.pk',
+];
+
+const isNustEmail = (email) => {
+  const domain = email.split('@')[1]?.toLowerCase();
+  return domain && ALLOWED_DOMAINS.some((d) => domain === d || domain.endsWith('.' + d));
+};
+
 // Sign a JWT for a given user id. Centralised so we use one secret + expiry everywhere.
 const generateToken = (userId) =>
   jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -37,6 +56,13 @@ exports.register = async (req, res, next) => {
       return res.status(403).json({
         message: 'Staff accounts cannot be created via public registration',
         field: 'type',
+      });
+    }
+
+    if (!isNustEmail(email)) {
+      return res.status(400).json({
+        message: 'Only NUST organisational email addresses are accepted (e.g. yourname@nust.edu.pk)',
+        field: 'email',
       });
     }
 

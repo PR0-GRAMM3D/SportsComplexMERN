@@ -17,6 +17,7 @@ export function AuthProvider({ children }) {
   // Tracks whether the active session was created via the staff login endpoint.
   // We use this to gate /staff/* routes in <ProtectedRoute>.
   const [isStaff, setIsStaff] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   // On mount, restore the session if a JWT exists. If the token is invalid /
   // expired the /auth/me call fails and we wipe it so the next render shows
@@ -43,6 +44,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem('token', data.token)
     setUser(data.user)
     setIsStaff(true)
+    setIsAdmin(!!data.staff?.isAdmin)
     return data.user
   }
 
@@ -61,10 +63,11 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('token')
     setUser(null)
     setIsStaff(false)
+    setIsAdmin(false)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, isStaff, login, staffLogin, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, isStaff, isAdmin, login, staffLogin, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

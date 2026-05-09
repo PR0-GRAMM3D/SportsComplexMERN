@@ -5,6 +5,8 @@
  * Quick links are placeholders (#) since those marketing pages don't exist
  * in the React port yet.
  */
+import NustLogo from './NustLogo'
+
 export default function Footer() {
   return (
     <footer className="site-footer mt-auto pt-5 pb-3">
@@ -13,12 +15,7 @@ export default function Footer() {
           {/* Column 1 — Brand + about + socials */}
           <div className="col-md-4">
             <div className="d-flex align-items-center mb-3">
-              <div
-                className="d-flex align-items-center justify-content-center rounded-circle bg-nust-gold text-white fw-bold me-2"
-                style={{ width: 40, height: 40 }}
-              >
-                N
-              </div>
+              <NustLogo size={40} className="me-2" />
               <div className="lh-1">
                 <div className="fw-bold text-white" style={{ fontSize: '1.1rem' }}>NUST</div>
                 <div className="text-nust-gold" style={{ fontSize: '0.75rem' }}>Sports Complex</div>
