@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 /**
  * Home / public landing page.
@@ -87,6 +88,7 @@ const TESTIMONIALS = [
 ]
 
 export default function Home() {
+  const { user } = useAuth()
   return (
     <div className="fade-in">
       {/* HERO */}
@@ -112,9 +114,11 @@ export default function Home() {
                 <Link to="/booking" className="btn btn-nust-gold btn-lg">
                   <i className="fas fa-calendar-check me-2"></i>Book a Facility
                 </Link>
-                <Link to="/register" className="btn btn-light btn-lg text-nust-blue fw-semibold">
-                  <i className="fas fa-user-plus me-2"></i>Join Today
-                </Link>
+                {!user && (
+                  <Link to="/register" className="btn btn-light btn-lg text-nust-blue fw-semibold">
+                    <i className="fas fa-user-plus me-2"></i>Join Today
+                  </Link>
+                )}
               </div>
             </div>
           </div>

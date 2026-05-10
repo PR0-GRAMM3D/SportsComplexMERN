@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const FACILITY_NAMES = ['swimming', 'gym', 'bowling', 'badminton', 'pool', 'table tennis'];
+const FACILITY_NAMES = ['swimming', 'gym', 'bowling', 'badminton', 'snooker', 'table tennis'];
 const AVAILABILITY_TYPES = ['booking_only', 'membership_only', 'both'];
 
 const facilitySchema = new mongoose.Schema(

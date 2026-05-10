@@ -131,6 +131,51 @@ exports.adminDeleteAssignment = async (req, res, next) => {
   }
 };
 
+// POST /api/staff/admin/staff — admin creates a new staff account.
+// Body: { username, email, password, firstName, lastName, phoneNumber, facilityIds[] }
+// Always creates a non-admin staff (only one admin in the system, seeded).
+exports.adminCreateStaff = async (req, res, next) => {
+  try {
+    const { username, email, password, firstName, lastName, phoneNumber, facilityIds } = req.body;
+
+    const missing = ['username', 'email', 'password', 'firstName', 'lastName', 'phoneNumber']
+      .find((k) => !req.body[k]);
+    if (missing) {
+      return res.status(400).json({ message: `${missing} is required`, field: missing });
+    }
+
+    const existing = await User.findOne({ $or: [{ email }, { username }] });
+    if (existing) {
+      const field = existing.email === email ? 'email' : 'username';
+      return res.status(409).json({ message: `An account with this ${field} already exists`, field });
+    }
+
+    const user = await User.create({
+      username,
+      email,
+      password,
+      firstName,
+      lastName,
+      phoneNumber,
+      type: 'staff',
+    });
+
+    const facilities = Array.isArray(facilityIds) ? facilityIds : [];
+    const staff = await Staff.create({
+      user: user._id,
+      facilities,
+      isAdmin: false,
+    });
+
+    await staff.populate('user facilities');
+    console.log(`[STAFF ADMIN] new staff created by ${req.user.username}: ${user.username}`);
+    res.status(201).json({ staff });
+  } catch (error) {
+    console.error('[STAFF ADMIN] adminCreateStaff error:', error.message);
+    next(error);
+  }
+};
+
 // GET /api/staff/admin/facilities — list facilities for the assignment form.
 exports.adminListFacilities = async (req, res, next) => {
   try {

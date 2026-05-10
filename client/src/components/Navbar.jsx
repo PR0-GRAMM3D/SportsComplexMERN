@@ -9,13 +9,19 @@ import NustLogo from './NustLogo'
  * "Register / Login" buttons (anonymous) and a user dropdown (authenticated).
  */
 export default function Navbar() {
-  const { user, logout } = useAuth()
+  const { user, logout, isStaff } = useAuth()
   const navigate = useNavigate()
 
   const handleLogout = () => {
     logout()
     navigate('/')
   }
+
+  const initials = user
+    ? ((user.firstName?.[0] || '') + (user.lastName?.[0] || '')).toUpperCase()
+        || user.username?.slice(0, 2).toUpperCase()
+        || 'NU'
+    : ''
 
   return (
     <nav className="navbar navbar-expand-lg bg-white sticky-top shadow-sm">
@@ -55,7 +61,7 @@ export default function Navbar() {
             <li className="nav-item">
               <NavLink to="/contact" className="nav-link">Contact</NavLink>
             </li>
-            {user && (
+            {user && !isStaff && (
               <>
                 <li className="nav-item">
                   <NavLink to="/dashboard" className="nav-link">Dashboard</NavLink>
@@ -93,7 +99,7 @@ export default function Navbar() {
                     className="avatar-circle me-2"
                     style={{ width: 32, height: 32, fontSize: '0.85rem' }}
                   >
-                    {(user.firstName?.[0] || user.username?.[0] || '?')}
+                    {initials}
                   </div>
                   <span className="d-none d-md-inline">{user.firstName || user.username}</span>
                 </button>

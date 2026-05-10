@@ -2,38 +2,22 @@ const Facility = require('../models/Facility.model');
 const PaymentRate = require('../models/PaymentRate.model');
 const Booking = require('../models/Booking.model');
 const Payment = require('../models/Payment.model');
+const Staff = require('../models/Staff.model');
 
-// Bowling business hours, indexed by JS Date.getDay() (0=Sunday ... 6=Saturday).
-// Mirrors Django's hard-coded schedule. Sunday is closed.
-const BOWLING_HOURS = {
-  0: null,
-  1: { open: '13:00', close: '21:00' },
-  2: { open: '13:00', close: '21:00' },
-  3: { open: '13:00', close: '21:00' },
-  4: { open: '13:00', close: '21:00' },
-  5: { open: '14:30', close: '21:00' }, // Friday: late open for prayer
-  6: { open: '13:00', close: '21:00' },
-};
+// Sports Complex operating hours apply to every facility: 09:00 – 23:00 daily.
+const COMPLEX_OPEN_HOUR = 9;
+const COMPLEX_CLOSE_HOUR = 23;
 
-// "HH:MM" -> minutes since midnight, for cheap window comparisons.
-const toMinutes = (hhmm) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-};
-
-// Check whether `timing` falls inside bowling business hours.
-// Returns { ok: bool, message }.
-const validateBowlingHours = (timing) => {
-  const day = timing.getDay();
-  const window = BOWLING_HOURS[day];
-  if (!window) {
-    return { ok: false, message: 'Bowling is closed on Sundays' };
-  }
-  const minutes = timing.getHours() * 60 + timing.getMinutes();
-  if (minutes < toMinutes(window.open) || minutes > toMinutes(window.close)) {
+// A booking starts at `timing` and runs for one hour. The booking's
+// finish time (timing + 60 min) must not exceed the closing hour.
+const validateComplexHours = (timing) => {
+  const startMinutes = timing.getHours() * 60 + timing.getMinutes();
+  const openMinutes = COMPLEX_OPEN_HOUR * 60;
+  const closeMinutes = COMPLEX_CLOSE_HOUR * 60;
+  if (startMinutes < openMinutes || startMinutes + 60 > closeMinutes) {
     return {
       ok: false,
-      message: `Bowling is open ${window.open}-${window.close} on this day`,
+      message: `Bookings must start between ${COMPLEX_OPEN_HOUR}:00 and ${COMPLEX_CLOSE_HOUR - 1}:00. The complex closes at ${COMPLEX_CLOSE_HOUR}:00.`,
     };
   }
   return { ok: true };
@@ -45,6 +29,14 @@ exports.createBooking = async (req, res, next) => {
   try {
     const { facilityId, timing, paymentMethod, numberOfPlayers, isMixedGender } = req.body;
 
+    // Staff cannot book facilities — those are for members/students only.
+    const staffRecord = await Staff.findOne({ user: req.user._id });
+    if (staffRecord) {
+      return res.status(403).json({
+        message: 'Staff accounts cannot create bookings. Bookings are for members only.',
+      });
+    }
+
     // --- Basic validation ---
     if (!facilityId) return res.status(400).json({ message: 'facilityId is required', field: 'facilityId' });
     if (!timing) return res.status(400).json({ message: 'timing is required', field: 'timing' });
@@ -55,6 +47,20 @@ exports.createBooking = async (req, res, next) => {
     const parsedTiming = new Date(timing);
     if (Number.isNaN(parsedTiming.getTime())) {
       return res.status(400).json({ message: 'Invalid timing format. Use ISO 8601.', field: 'timing' });
+    }
+
+    // Reject past bookings.
+    if (parsedTiming.getTime() < Date.now()) {
+      return res.status(400).json({
+        message: 'Booking time cannot be in the past.',
+        field: 'timing',
+      });
+    }
+
+    // Enforce complex hours (09:00 – 23:00) for every facility.
+    const hoursCheck = validateComplexHours(parsedTiming);
+    if (!hoursCheck.ok) {
+      return res.status(400).json({ message: hoursCheck.message, field: 'timing' });
     }
 
     const facility = await Facility.findById(facilityId);
@@ -74,26 +80,27 @@ exports.createBooking = async (req, res, next) => {
     let players = numberOfPlayers ?? null;
 
     if (facility.name === 'bowling') {
-      // Validate the schedule before doing any pricing math.
-      const hoursCheck = validateBowlingHours(parsedTiming);
-      if (!hoursCheck.ok) {
-        return res.status(400).json({ message: hoursCheck.message, field: 'timing' });
+      if (!players || players < 1) {
+        return res.status(400).json({
+          message: 'numberOfPlayers is required for bowling',
+          field: 'numberOfPlayers',
+        });
       }
 
-      // Alley allocation rule:
-      //   - Mixed-gender groups always get 2 alleys (one per gender, per facility policy).
-      //   - >4 players also need 2 alleys (one alley fits up to 4 players).
-      //   - Otherwise a single alley is enough.
+      // Alley allocation:
+      //   - Mixed-gender: 2 alleys (one per gender, per facility policy).
+      //   - >4 players: 2 alleys (one alley fits up to 4).
+      //   - Otherwise: 1 alley.
       if (mixed) {
         alleysBooked = 2;
-      } else if (players && players > 4) {
+      } else if (players > 4) {
         alleysBooked = 2;
       } else {
         alleysBooked = 1;
       }
 
-      // Bowling: hard-coded 800/alley. This intentionally overrides any PaymentRate row.
-      totalAmount = 800 * alleysBooked;
+      // Pricing is per person, regardless of mixed/alley count.
+      totalAmount = 200 * players;
       console.log(
         `[BOOKING] bowling: players=${players}, mixed=${mixed}, alleys=${alleysBooked}, total=${totalAmount}`
       );
@@ -110,8 +117,12 @@ exports.createBooking = async (req, res, next) => {
     if (facility.capacity != null) {
       const avail = await Facility.getAvailableUnits(facility._id, parsedTiming);
       if (avail.availableUnits == null || avail.availableUnits < alleysBooked) {
+        const noun = facility.name === 'bowling' ? 'alley' : 'unit';
+        const message = avail.availableUnits === 0
+          ? `All ${noun}s are booked at this time. Please choose a different time.`
+          : `Only ${avail.availableUnits} ${noun}(s) free at this time but ${alleysBooked} needed. Please choose a different time.`;
         return res.status(400).json({
-          message: `Not enough units available at this time. Need ${alleysBooked}, have ${avail.availableUnits ?? 0}.`,
+          message,
           field: 'timing',
           details: avail,
         });
@@ -189,5 +200,6 @@ exports.cancelBooking = async (req, res, next) => {
   }
 };
 
-exports.BOWLING_HOURS = BOWLING_HOURS;
-exports.validateBowlingHours = validateBowlingHours;
+exports.COMPLEX_OPEN_HOUR = COMPLEX_OPEN_HOUR;
+exports.COMPLEX_CLOSE_HOUR = COMPLEX_CLOSE_HOUR;
+exports.validateComplexHours = validateComplexHours;

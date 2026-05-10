@@ -13,7 +13,6 @@ export default function Booking() {
   const [form, setForm] = useState({
     facilityId: '',
     timing: '',
-    paymentMethod: 'online',
     numberOfPlayers: null,
     isMixedGender: false,
   })
@@ -71,14 +70,16 @@ export default function Booking() {
     e.preventDefault()
     setError('')
     
-    if (!form.facilityId || !form.timing || !form.paymentMethod) {
-      setError('Please fill in all required fields')
+    if (!form.facilityId || !form.timing) {
+      setError('Please select a facility and time')
       return
     }
 
-    if (selectedFacility?.name === 'bowling' && !form.numberOfPlayers) {
-      setError('Number of players is required for bowling')
-      return
+    if (selectedFacility?.name === 'bowling') {
+      if (!form.numberOfPlayers || form.numberOfPlayers < 1 || form.numberOfPlayers > 8) {
+        setError('Number of players must be between 1 and 8')
+        return
+      }
     }
 
     setSubmitting(true)
@@ -86,12 +87,12 @@ export default function Booking() {
       await API.post('/bookings', {
         facilityId: form.facilityId,
         timing: form.timing,
-        paymentMethod: form.paymentMethod,
+        paymentMethod: 'cash',
         numberOfPlayers: form.numberOfPlayers,
         isMixedGender: form.isMixedGender,
       })
-      alert('Booking created successfully!')
-      setForm({ facilityId: '', timing: '', paymentMethod: 'online', numberOfPlayers: null, isMixedGender: false })
+      alert('Booking confirmed! Please pay at the counter.')
+      setForm({ facilityId: '', timing: '', numberOfPlayers: null, isMixedGender: false })
       setSelectedFacility(null)
       setRate(null)
       setAvailability(null)
@@ -132,25 +133,48 @@ export default function Booking() {
 
               {/* Facility Selection */}
               <div className="mb-4">
-                <label className="form-label fw-bold text-nust-blue">Select Facility</label>
-                <div className="row g-2">
-                  {facilities.filter(f => f.isBookable?.()).map(f => (
-                    <div key={f._id} className="col-md-6">
-                      <input
-                        type="radio"
-                        name="facility"
-                        id={`facility-${f._id}`}
-                        value={f._id}
-                        checked={form.facilityId === f._id}
-                        onChange={(e) => handleFacilityChange(e.target.value)}
-                        className="form-check-input"
-                      />
-                      <label htmlFor={`facility-${f._id}`} className="form-check-label ms-2 w-100 cursor-pointer">
-                        <i className="fas fa-check-circle text-success me-2"></i>
-                        <strong>{f.name}</strong>
-                      </label>
-                    </div>
-                  ))}
+                <label className="form-label fw-bold text-nust-blue mb-3">
+                  <i className="fas fa-dumbbell me-2"></i>Select Facility
+                </label>
+                <div className="row g-3">
+                  {facilities
+                    .filter(f => f.availabilityType === 'booking_only' || f.availabilityType === 'both')
+                    .map(f => {
+                      const selected = form.facilityId === f._id
+                      const icon = {
+                        bowling: 'fa-bowling-ball',
+                        snooker: 'fa-circle',
+                        badminton: 'fa-feather',
+                        'table tennis': 'fa-table-tennis-paddle-ball',
+                      }[f.name] || 'fa-trophy'
+                      return (
+                        <div key={f._id} className="col-md-6">
+                          <div
+                            className={`card transition ${selected ? 'border-nust-blue bg-light' : ''}`}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => handleFacilityChange(f._id)}
+                          >
+                            <div className="card-body d-flex align-items-center gap-3">
+                              <input
+                                type="radio"
+                                name="facility"
+                                className="form-check-input mt-0"
+                                checked={selected}
+                                onChange={() => {}}
+                                style={{ cursor: 'pointer' }}
+                              />
+                              <i className={`fas ${icon} fa-2x text-nust-gold`}></i>
+                              <div className="flex-grow-1">
+                                <h6 className="mb-1 text-capitalize text-nust-blue fw-bold">{f.name}</h6>
+                                <small className="text-muted">
+                                  {f.name === 'bowling' ? 'Rs 200 / person' : 'Free booking'}
+                                </small>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
                 </div>
               </div>
 
@@ -161,9 +185,13 @@ export default function Booking() {
                   type="datetime-local"
                   className="form-control"
                   value={form.timing}
+                  min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                   onChange={(e) => handleTimingChange(e.target.value)}
                   required
                 />
+                <small className="text-muted">
+                  Complex hours: 09:00 – 23:00. Each booking lasts 1 hour.
+                </small>
                 {availability && !availability.available && (
                   <div className="alert alert-warning mt-2 small">
                     <i className="fas fa-info-circle me-1"></i>{availability.message}
@@ -185,10 +213,12 @@ export default function Booking() {
                       type="number"
                       className="form-control"
                       min="1"
+                      max="8"
                       value={form.numberOfPlayers || ''}
                       onChange={(e) => setForm({ ...form, numberOfPlayers: parseInt(e.target.value) || null })}
                       required
                     />
+                    <small className="text-muted">Min 1, max 8 players per booking.</small>
                   </div>
 
                   <div className="mb-4">
@@ -208,38 +238,16 @@ export default function Booking() {
                 </>
               )}
 
-              {/* Payment Method */}
-              <div className="mb-4">
-                <label className="form-label fw-bold text-nust-blue">Payment Method</label>
-                <div className="form-check">
-                  <input
-                    type="radio"
-                    className="form-check-input"
-                    id="online"
-                    value="online"
-                    checked={form.paymentMethod === 'online'}
-                    onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
-                  />
-                  <label className="form-check-label" htmlFor="online">
-                    <i className="fas fa-credit-card me-2"></i>Online Payment
-                  </label>
-                </div>
-                <div className="form-check">
-                  <input
-                    type="radio"
-                    className="form-check-input"
-                    id="cash"
-                    value="cash"
-                    checked={form.paymentMethod === 'cash'}
-                    onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
-                  />
-                  <label className="form-check-label" htmlFor="cash">
-                    <i className="fas fa-coins me-2"></i>Cash at Counter
-                  </label>
-                </div>
+              <div className="alert alert-info small mb-4">
+                <i className="fas fa-coins me-2"></i>
+                Payment will be collected in <strong>cash at the counter</strong> on arrival.
               </div>
 
-              <button type="submit" className="btn btn-nust w-100" disabled={submitting || !availability?.available}>
+              <button
+                type="submit"
+                className="btn btn-nust w-100"
+                disabled={submitting}
+              >
                 <i className="fas fa-check me-2"></i>
                 {submitting ? 'Booking...' : 'Confirm Booking'}
               </button>
@@ -257,7 +265,7 @@ export default function Booking() {
                   <div className="mb-3">
                     <div className="d-flex justify-content-between small mb-1">
                       <span>Facility:</span>
-                      <strong>{selectedFacility?.name || '—'}</strong>
+                      <strong className="text-capitalize">{selectedFacility?.name || '—'}</strong>
                     </div>
                     <div className="d-flex justify-content-between small mb-1">
                       <span>Date & Time:</span>
@@ -267,29 +275,46 @@ export default function Booking() {
 
                   <hr />
 
-                  <div className="d-flex justify-content-between mb-2">
-                    <span>Base Rate:</span>
-                    <strong>Rs {rate.bookingRate || 0}</strong>
-                  </div>
-
-                  {selectedFacility?.name === 'bowling' && form.numberOfPlayers && (
-                    <div className="d-flex justify-content-between mb-2 small text-muted">
-                      <span>Alleys:</span>
-                      <strong>{form.isMixedGender || form.numberOfPlayers > 4 ? 2 : 1}</strong>
-                    </div>
+                  {selectedFacility?.name === 'bowling' ? (
+                    <>
+                      <div className="d-flex justify-content-between mb-2">
+                        <span>Rate:</span>
+                        <strong>Rs 200 / person</strong>
+                      </div>
+                      <div className="d-flex justify-content-between mb-2 small">
+                        <span>Players:</span>
+                        <strong>{form.numberOfPlayers || 0}</strong>
+                      </div>
+                      <div className="d-flex justify-content-between mb-2 small text-muted">
+                        <span>Alleys booked:</span>
+                        <strong>{form.isMixedGender || (form.numberOfPlayers || 0) > 4 ? 2 : 1}</strong>
+                      </div>
+                      <hr />
+                      <div className="d-flex justify-content-between fw-bold">
+                        <span>Total:</span>
+                        <span className="text-nust-gold" style={{ fontSize: '1.2em' }}>
+                          Rs {200 * (form.numberOfPlayers || 0)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="d-flex justify-content-between mb-2">
+                        <span>Base Rate:</span>
+                        <strong>Rs {rate.bookingRate || 0}</strong>
+                      </div>
+                      <hr />
+                      <div className="d-flex justify-content-between fw-bold">
+                        <span>Total:</span>
+                        <span className="text-nust-gold" style={{ fontSize: '1.2em' }}>
+                          Rs {rate.bookingRate || 0}
+                        </span>
+                      </div>
+                    </>
                   )}
 
-                  <hr />
-
-                  <div className="d-flex justify-content-between fw-bold">
-                    <span>Total:</span>
-                    <span className="text-nust-gold" style={{ fontSize: '1.2em' }}>
-                      Rs {rate.bookingRate || 0}
-                    </span>
-                  </div>
-
                   <small className="text-muted d-block mt-2">
-                    Payment will be processed {form.paymentMethod === 'online' ? 'online' : 'at the counter'}
+                    Payment in cash at the counter.
                   </small>
                 </div>
               </div>

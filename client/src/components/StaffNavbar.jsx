@@ -15,6 +15,12 @@ export default function StaffNavbar() {
     navigate('/staff/login')
   }
 
+  const initials = user
+    ? ((user.firstName?.[0] || '') + (user.lastName?.[0] || '')).toUpperCase()
+        || user.username?.slice(0, 2).toUpperCase()
+        || 'NU'
+    : ''
+
   return (
     <nav className="navbar navbar-expand-lg bg-white sticky-top shadow-sm">
       <div className="container">
@@ -69,7 +75,7 @@ export default function StaffNavbar() {
                     className="avatar-circle me-2"
                     style={{ width: 32, height: 32, fontSize: '0.85rem' }}
                   >
-                    {(user.firstName?.[0] || user.username?.[0] || '?')}
+                    {initials}
                   </div>
                   <span className="d-none d-md-inline">{user.firstName || user.username}</span>
                 </button>

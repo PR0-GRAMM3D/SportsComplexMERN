@@ -15,8 +15,8 @@ const FACILITY_ICON = {
   swimming: 'fa-swimming-pool',
   gym: 'fa-dumbbell',
   bowling: 'fa-bowling-ball',
-  pool: 'fa-circle',
-  badminton: 'fa-shuttle-van',
+  snooker: 'fa-circle',
+  badminton: 'fa-feather',
   'table tennis': 'fa-table-tennis-paddle-ball',
 }
 
@@ -24,7 +24,7 @@ const FACILITY_IMAGE = {
   swimming: '/assets/featured-pool.jpg',
   gym: '/assets/featured-gym.jpg',
   bowling: '/assets/featured-bowling.jpg',
-  pool: '/assets/facility-pool.jpg',
+  snooker: '/assets/facility-snooker.jpg',
   badminton: '/assets/facility-badminton.jpg',
   'table tennis': '/assets/facility-tabletennis.jpg',
 }
@@ -33,8 +33,8 @@ const FACILITY_IMAGE = {
 const FACILITY_DESCRIPTION = {
   swimming: 'Olympic-size 50m pool with 8 lanes and dedicated male/female slots.',
   gym: 'Cardio machines, free weights, and certified trainers on site.',
-  bowling: 'Modern bowling lanes — Rs 800 per alley per session.',
-  pool: 'Pool tables for casual and competitive play.',
+  bowling: 'Modern bowling lanes — Rs 200 per person per session.',
+  snooker: 'Tournament-grade snooker tables for casual and competitive play.',
   badminton: 'Professional badminton courts with overhead lighting.',
   'table tennis': 'Tournament-grade tables in a temperature-controlled hall.',
 }
@@ -49,7 +49,7 @@ export default function Facilities() {
   useEffect(() => {
     let active = true
     API.get('/facilities')
-      .then((res) => { if (active) setFacilities(res.data) })
+      .then((res) => { if (active) setFacilities(res.data.facilities || []) })
       .catch(() => { if (active) setError('Could not load facilities. Please try again later.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -109,7 +109,7 @@ export default function Facilities() {
             Bookable Facilities
           </h4>
           <p className="text-muted small mb-4">
-            Book per session. Some are free; bowling is Rs 800 per alley.
+            Book per session. Most are free; bowling is Rs 200 per person.
           </p>
           <div className="row g-4">
             {bookable.map((f) => (

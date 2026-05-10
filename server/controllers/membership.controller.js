@@ -2,6 +2,7 @@ const Facility = require('../models/Facility.model');
 const Membership = require('../models/Membership.model');
 const Payment = require('../models/Payment.model');
 const UserTypeRate = require('../models/UserTypeRate.model');
+const Staff = require('../models/Staff.model');
 
 // Helper: compute the membership cost for a given user + selected facilities.
 // Mirrors Django's combined-membership-rate logic exactly:
@@ -132,6 +133,14 @@ exports.calculateRate = async (req, res, next) => {
 exports.createMembership = async (req, res, next) => {
   try {
     const { startDate, facilityIds, paymentMethod } = req.body;
+
+    // Staff cannot purchase memberships — they're for members only.
+    const staffRecord = await Staff.findOne({ user: req.user._id });
+    if (staffRecord) {
+      return res.status(403).json({
+        message: 'Staff accounts cannot purchase memberships.',
+      });
+    }
 
     // --- Validation ---
     if (!startDate) return res.status(400).json({ message: 'startDate is required', field: 'startDate' });

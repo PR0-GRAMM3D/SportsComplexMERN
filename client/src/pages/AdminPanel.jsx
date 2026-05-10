@@ -17,6 +17,13 @@ export default function AdminPanel() {
     shift: 'Morning',
   })
 
+  const [staffForm, setStaffForm] = useState({
+    username: '', email: '', password: '',
+    firstName: '', lastName: '', phoneNumber: '',
+    facilityIds: [],
+  })
+  const [creatingStaff, setCreatingStaff] = useState(false)
+
   const load = async () => {
     try {
       const [sRes, fRes, aRes] = await Promise.all([
@@ -54,6 +61,40 @@ export default function AdminPanel() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleCreateStaff = async (e) => {
+    e.preventDefault()
+    setError('')
+    const missing = ['username', 'email', 'password', 'firstName', 'lastName', 'phoneNumber']
+      .find((k) => !staffForm[k])
+    if (missing) {
+      setError(`${missing} is required`)
+      return
+    }
+    setCreatingStaff(true)
+    try {
+      await API.post('/staff/admin/staff', staffForm)
+      setStaffForm({
+        username: '', email: '', password: '',
+        firstName: '', lastName: '', phoneNumber: '',
+        facilityIds: [],
+      })
+      await load()
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to create staff'))
+    } finally {
+      setCreatingStaff(false)
+    }
+  }
+
+  const toggleStaffFacility = (id) => {
+    setStaffForm((prev) => ({
+      ...prev,
+      facilityIds: prev.facilityIds.includes(id)
+        ? prev.facilityIds.filter((x) => x !== id)
+        : [...prev.facilityIds, id],
+    }))
   }
 
   const handleDelete = async (id) => {
@@ -118,6 +159,67 @@ export default function AdminPanel() {
               <small className="text-muted">Completed Assignments</small>
             </div>
           </div>
+        </div>
+
+        {/* Create Staff Account */}
+        <div className="card p-4 mb-4">
+          <h5 className="text-nust-blue fw-bold mb-3">
+            <i className="fas fa-user-plus me-2"></i>Create Staff Account
+          </h5>
+          <form onSubmit={handleCreateStaff}>
+            <div className="row g-3">
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Username</label>
+                <input className="form-control" value={staffForm.username}
+                  onChange={(e) => setStaffForm({ ...staffForm, username: e.target.value })} required />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Email</label>
+                <input type="email" className="form-control" value={staffForm.email}
+                  onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} required />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Password</label>
+                <input type="password" className="form-control" value={staffForm.password}
+                  onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} required />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">First Name</label>
+                <input className="form-control" value={staffForm.firstName}
+                  onChange={(e) => setStaffForm({ ...staffForm, firstName: e.target.value })} required />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Last Name</label>
+                <input className="form-control" value={staffForm.lastName}
+                  onChange={(e) => setStaffForm({ ...staffForm, lastName: e.target.value })} required />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Phone Number</label>
+                <input className="form-control" value={staffForm.phoneNumber}
+                  onChange={(e) => setStaffForm({ ...staffForm, phoneNumber: e.target.value })} required />
+              </div>
+              <div className="col-12">
+                <label className="form-label small fw-bold">Assigned Facilities (optional)</label>
+                <div className="d-flex flex-wrap gap-2">
+                  {facilities.map((f) => (
+                    <label key={f._id} className="form-check d-flex align-items-center gap-1 m-0">
+                      <input
+                        type="checkbox"
+                        className="form-check-input m-0"
+                        checked={staffForm.facilityIds.includes(f._id)}
+                        onChange={() => toggleStaffFacility(f._id)}
+                      />
+                      <span className="text-capitalize small">{f.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <button type="submit" className="btn btn-nust mt-3" disabled={creatingStaff}>
+              <i className="fas fa-user-plus me-2"></i>
+              {creatingStaff ? 'Creating...' : 'Create Staff Account'}
+            </button>
+          </form>
         </div>
 
         <div className="row g-4">

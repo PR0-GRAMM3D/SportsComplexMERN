@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
     const token = localStorage.getItem('token')
     if (!token) { setLoading(false); return }
     API.get('/auth/me')
-      .then(res => setUser(res.data))
+      .then(res => setUser(res.data.user))
       .catch(() => localStorage.removeItem('token'))
       .finally(() => setLoading(false))
   }, [])

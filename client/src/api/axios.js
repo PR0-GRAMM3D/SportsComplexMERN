@@ -4,7 +4,7 @@ import axios from 'axios'
 // + auth header logic consistent across the app.
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
-  timeout: 10000,
+  timeout: 30000,
 })
 
 // Attach the JWT (if present) on every request. Stored in localStorage so it

@@ -30,7 +30,7 @@ const FACILITY_SEED = [
   { name: 'swimming', availabilityType: 'membership_only', capacity: null, cooldownMinutes: null },
   { name: 'gym', availabilityType: 'membership_only', capacity: null, cooldownMinutes: null },
   { name: 'bowling', availabilityType: 'booking_only', capacity: 4, cooldownMinutes: 60 },
-  { name: 'pool', availabilityType: 'booking_only', capacity: 3, cooldownMinutes: 60 },
+  { name: 'snooker', availabilityType: 'booking_only', capacity: 3, cooldownMinutes: 60 },
   { name: 'table tennis', availabilityType: 'booking_only', capacity: 2, cooldownMinutes: 30 },
   { name: 'badminton', availabilityType: 'booking_only', capacity: 2, cooldownMinutes: 60 },
 ];
@@ -38,24 +38,31 @@ const FACILITY_SEED = [
 // Booking-mode rates per facility. Bowling uses 800/alley but the controller
 // computes that dynamically — we leave perBookingRate=800 here for documentation.
 const PAYMENT_RATE_SEED = {
-  swimming: { perBookingRate: null, membershipRate: 1500 },
-  gym: { perBookingRate: null, membershipRate: 1500 },
-  bowling: { perBookingRate: 800, membershipRate: null },
-  pool: { perBookingRate: 0, membershipRate: null },
+  swimming: { perBookingRate: null, membershipRate: 1000 },
+  gym: { perBookingRate: null, membershipRate: 1000 },
+  bowling: { perBookingRate: 200, membershipRate: null }, // Rs 200/person
+  snooker: { perBookingRate: 0, membershipRate: null },
   'table tennis': { perBookingRate: 0, membershipRate: null },
   badminton: { perBookingRate: 0, membershipRate: null },
 };
 
 // Numbers ported verbatim from Django populate_rates.py.
+// Rates from the official NUST Sports Complex fee schedule.
+// Master card = combined swimming + gym (Indl/Family Master Card row of the sheet).
 const USER_TYPE_RATE_SEED = [
+  // Students/Children/Family Members (NUST Residents Only) — Indl Master Card (students)
   { userType: 'student', swimmingRate: 1000, gymRate: 1000, masterCardRate: 1500, registrationFee: 2000 },
+  // Faculty/Officers — Indl Master Card (faculty/staff)
   { userType: 'faculty', swimmingRate: 2000, gymRate: 2000, masterCardRate: 2500, registrationFee: 3000 },
-  { userType: 'alumni', swimmingRate: 3000, gymRate: 3000, masterCardRate: 4000, registrationFee: 5000 },
-  { userType: 'resident', swimmingRate: 3000, gymRate: 3000, masterCardRate: 4000, registrationFee: 5000 },
-  { userType: 'nstp resident pakistani', swimmingRate: 5000, gymRate: 5000, masterCardRate: 8000, registrationFee: 10000 },
-  { userType: 'nstp resident foreign', swimmingRate: 10000, gymRate: 10000, masterCardRate: 15000, registrationFee: 20000 },
-  // 'staff' rates default to 0 (staff don't pay for memberships)
-  { userType: 'staff', swimmingRate: 0, gymRate: 0, masterCardRate: 0, registrationFee: 0 },
+  { userType: 'staff', swimmingRate: 2000, gymRate: 2000, masterCardRate: 2500, registrationFee: 3000 },
+  // Alumni — no specific master card row; falls back to swim+gym sum.
+  { userType: 'alumni', swimmingRate: 3000, gymRate: 3000, masterCardRate: 6000, registrationFee: 5000 },
+  // NUST Residents — treated as family master card.
+  { userType: 'resident', swimmingRate: 1000, gymRate: 1000, masterCardRate: 4000, registrationFee: 2000 },
+  // RIC/NSTP Tenants (Pakistani)
+  { userType: 'nstp resident pakistani', swimmingRate: 5000, gymRate: 5000, masterCardRate: 10000, registrationFee: 10000 },
+  // RIC/NSTP (Foreigners)
+  { userType: 'nstp resident foreign', swimmingRate: 10000, gymRate: 10000, masterCardRate: 20000, registrationFee: 20000 },
 ];
 
 const seed = async () => {
@@ -145,12 +152,12 @@ const seed = async () => {
         image: '/assets/announcement-cricket.jpg',
       },
       {
-        title: 'Beginner Yoga Class',
-        description: 'Weekly yoga sessions for beginners. Mats provided. Open to all members.',
+        title: 'Beginner Archery Lessons',
+        description: 'Weekly archery sessions for beginners. Bows and arrows provided. Open to all members.',
         date: inDays(7),
-        venue: 'Multi-purpose Hall',
+        venue: 'NUST Archery Range',
         category: 'class',
-        image: '/assets/event-yoga.jpg',
+        image: '/assets/event-archery.jpg',
       },
       {
         title: 'Pool Maintenance — Closure Notice',

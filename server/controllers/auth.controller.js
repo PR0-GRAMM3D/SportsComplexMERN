@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User.model');
+const Staff = require('../models/Staff.model');
 
 // Only NUST organisational email domains are accepted at registration.
 const ALLOWED_DOMAINS = [
@@ -107,6 +108,14 @@ exports.login = async (req, res, next) => {
       // Generic message to avoid leaking which field is wrong (security best-practice).
       console.log(`[AUTH] failed login attempt for username=${username}`);
       return res.status(401).json({ message: 'Invalid username or password' });
+    }
+
+    // Staff and admins must use the staff login portal — they cannot sign in here.
+    const staffRecord = await Staff.findOne({ user: user._id });
+    if (staffRecord) {
+      return res.status(403).json({
+        message: 'Staff accounts must sign in via the Staff Login page.',
+      });
     }
 
     console.log(`[AUTH] login success: ${user.username}`);

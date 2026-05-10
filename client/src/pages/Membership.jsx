@@ -12,7 +12,6 @@ export default function Membership() {
 
   const [form, setForm] = useState({
     facilities: [],
-    paymentMethod: 'online',
   })
 
   const [selectedFacilities, setSelectedFacilities] = useState([])
@@ -23,7 +22,7 @@ export default function Membership() {
     const load = async () => {
       try {
         const [facRes, rateRes] = await Promise.all([
-          API.get('/facilities?availabilityType=membership_only,both'),
+          API.get('/facilities'),
           API.get('/memberships/rates'),
         ])
         setFacilities(facRes.data.facilities || [])
@@ -80,12 +79,13 @@ export default function Membership() {
     setSubmitting(true)
     try {
       await API.post('/memberships', {
-        facilities: selectedFacilities,
-        paymentMethod: form.paymentMethod,
+        facilityIds: selectedFacilities,
+        startDate: new Date().toISOString(),
+        paymentMethod: 'cash',
       })
-      alert('Membership created successfully!')
+      alert('Membership confirmed! Please pay at the counter to activate it.')
       setSelectedFacilities([])
-      setForm({ facilities: [], paymentMethod: 'online' })
+      setForm({ facilities: [] })
       setPriceBreakdown(null)
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to create membership'))
@@ -102,7 +102,8 @@ export default function Membership() {
     )
   }
 
-  const membershipFacilities = facilities.filter(f => f.allowsMembership?.())
+  // Memberships only cover swimming and gym (per fee schedule).
+  const membershipFacilities = facilities.filter(f => f.name === 'swimming' || f.name === 'gym')
 
   return (
     <div className="fade-in">
@@ -130,61 +131,43 @@ export default function Membership() {
                   <i className="fas fa-dumbbell me-2"></i>Select Facilities
                 </label>
                 <div className="row g-3">
-                  {membershipFacilities.map(f => (
-                    <div key={f._id} className="col-md-6">
-                      <div
-                        className={`card cursor-pointer transition ${selectedFacilities.includes(f._id) ? 'border-nust-blue bg-light' : ''}`}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleFacilityToggle(f._id)}
-                      >
-                        <div className="card-body d-flex align-items-center gap-3">
-                          <input
-                            type="checkbox"
-                            className="form-check-input"
-                            checked={selectedFacilities.includes(f._id)}
-                            onChange={() => {}}
-                            style={{ cursor: 'pointer' }}
-                          />
-                          <div className="flex-grow-1">
-                            <h6 className="mb-1 text-capitalize text-nust-blue fw-bold">{f.name}</h6>
-                            <small className="text-muted">{f.description || 'Premium facility'}</small>
+                  {membershipFacilities.map(f => {
+                    const meta = {
+                      swimming: { icon: 'fa-swimming-pool', desc: 'Olympic-size pool with separate male & female slots.' },
+                      gym: { icon: 'fa-dumbbell', desc: 'Cardio, free weights, and strength stations.' },
+                    }[f.name] || { icon: 'fa-trophy', desc: 'Premium facility' }
+                    const selected = selectedFacilities.includes(f._id)
+                    return (
+                      <div key={f._id} className="col-md-6">
+                        <div
+                          className={`card transition ${selected ? 'border-nust-blue bg-light' : ''}`}
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleFacilityToggle(f._id)}
+                        >
+                          <div className="card-body d-flex align-items-center gap-3">
+                            <input
+                              type="checkbox"
+                              className="form-check-input mt-0"
+                              checked={selected}
+                              onChange={() => {}}
+                              style={{ cursor: 'pointer' }}
+                            />
+                            <i className={`fas ${meta.icon} fa-2x text-nust-gold`}></i>
+                            <div className="flex-grow-1">
+                              <h6 className="mb-1 text-capitalize text-nust-blue fw-bold">{f.name}</h6>
+                              <small className="text-muted">{meta.desc}</small>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
 
-              {/* Payment Method */}
-              <div className="mb-4">
-                <label className="form-label fw-bold text-nust-blue">Payment Method</label>
-                <div className="form-check">
-                  <input
-                    type="radio"
-                    className="form-check-input"
-                    id="mem-online"
-                    value="online"
-                    checked={form.paymentMethod === 'online'}
-                    onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
-                  />
-                  <label className="form-check-label" htmlFor="mem-online">
-                    <i className="fas fa-credit-card me-2"></i>Online Payment
-                  </label>
-                </div>
-                <div className="form-check">
-                  <input
-                    type="radio"
-                    className="form-check-input"
-                    id="mem-cash"
-                    value="cash"
-                    checked={form.paymentMethod === 'cash'}
-                    onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
-                  />
-                  <label className="form-check-label" htmlFor="mem-cash">
-                    <i className="fas fa-coins me-2"></i>Cash at Counter
-                  </label>
-                </div>
+              <div className="alert alert-info small mb-4">
+                <i className="fas fa-coins me-2"></i>
+                Payment will be collected in <strong>cash at the counter</strong> to activate the membership.
               </div>
 
               <button
