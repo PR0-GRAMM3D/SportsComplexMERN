@@ -65,6 +65,18 @@ export default function Dashboard() {
 
   const initials = `${user?.firstName?.[0] || ''}${user?.lastName?.[0] || ''}` || user?.username?.[0] || '?'
 
+  // Split bookings into upcoming (slot hasn't ended yet) vs past.
+  // A booking's slot runs from `timing` for 1 hour, so it's "upcoming" while
+  // timing + 1h is still in the future.
+  const now = Date.now()
+  const slotEnd = (b) => new Date(b.timing).getTime() + 60 * 60 * 1000
+  const upcomingBookings = bookings.filter(
+    (b) => b.status !== 'cancelled' && b.status !== 'completed' && slotEnd(b) > now
+  )
+  const pastBookings = bookings.filter(
+    (b) => b.status === 'completed' || (b.status !== 'cancelled' && slotEnd(b) <= now)
+  )
+
   return (
     <div className="fade-in">
       {/* Welcome banner */}
@@ -101,7 +113,7 @@ export default function Dashboard() {
               <div className="text-center py-5">
                 <div className="spinner-border text-nust-blue"></div>
               </div>
-            ) : bookings.length === 0 ? (
+            ) : upcomingBookings.length === 0 ? (
               <div className="card text-center p-5">
                 <i className="fas fa-calendar-xmark fa-3x text-muted mb-3"></i>
                 <h5 className="text-muted">No upcoming bookings</h5>
@@ -114,7 +126,7 @@ export default function Dashboard() {
               </div>
             ) : (
               <div className="d-flex flex-column gap-3">
-                {bookings.map((b) => {
+                {upcomingBookings.map((b) => {
                   const facilityName = b.facility?.name || b.facilityName || 'Facility'
                   const status = (b.status || 'pending').toLowerCase()
                   const isWalkIn = b.isWalkIn || b.walkIn
@@ -160,6 +172,34 @@ export default function Dashboard() {
                   )
                 })}
               </div>
+            )}
+
+            {/* Past bookings (completed / expired slots) */}
+            {!loading && pastBookings.length > 0 && (
+              <>
+                <h5 className="text-muted fw-bold mt-5 mb-3">
+                  <i className="fas fa-clock-rotate-left me-2"></i>Past Bookings
+                </h5>
+                <div className="d-flex flex-column gap-2">
+                  {pastBookings.slice(0, 5).map((b) => {
+                    const facilityName = b.facility?.name || 'Facility'
+                    return (
+                      <div key={b._id} className="card opacity-75">
+                        <div className="card-body py-2 d-flex align-items-center gap-3">
+                          <i className={`fas ${iconForFacility(facilityName)} text-muted`}></i>
+                          <div className="flex-grow-1">
+                            <div className="fw-bold text-capitalize small">{facilityName}</div>
+                            <div className="text-muted" style={{ fontSize: '0.8rem' }}>
+                              {formatDateTime(b.timing)}
+                            </div>
+                          </div>
+                          <span className="badge bg-secondary">Completed</span>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
             )}
           </div>
 

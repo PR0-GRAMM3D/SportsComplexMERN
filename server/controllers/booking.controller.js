@@ -163,8 +163,16 @@ exports.createBooking = async (req, res, next) => {
 };
 
 // GET /api/bookings/my — current user's bookings, newest first.
+// Before returning, sweeps any 'confirmed' bookings whose 1-hour slot has fully
+// elapsed and marks them 'completed' so the dashboard's "upcoming" view stays accurate.
 exports.getMyBookings = async (req, res, next) => {
   try {
+    const cutoff = new Date(Date.now() - 60 * 60 * 1000); // 1 hour ago — slot has ended
+    await Booking.updateMany(
+      { user: req.user._id, status: { $in: ['pending', 'confirmed'] }, timing: { $lt: cutoff } },
+      { $set: { status: 'completed' } }
+    );
+
     const bookings = await Booking.find({ user: req.user._id })
       .sort({ timing: -1 })
       .populate('facility')
