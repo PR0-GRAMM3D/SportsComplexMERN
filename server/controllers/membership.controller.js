@@ -211,4 +211,25 @@ exports.createMembership = async (req, res, next) => {
   }
 };
 
+// PUT /api/memberships/:id/cancel — only the owner can cancel their own membership.
+exports.cancelMembership = async (req, res, next) => {
+  try {
+    const membership = await Membership.findById(req.params.id);
+    if (!membership) return res.status(404).json({ message: 'Membership not found' });
+    if (membership.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'You can only cancel your own membership' });
+    }
+    if (membership.status !== 'active') {
+      return res.status(400).json({ message: `Membership is already ${membership.status}` });
+    }
+    membership.status = 'terminated';
+    await membership.save();
+    console.log(`[MEMBERSHIP] cancelled id=${membership._id} by user=${req.user.username}`);
+    res.json({ membership });
+  } catch (error) {
+    console.error('[MEMBERSHIP] cancelMembership error:', error.message);
+    next(error);
+  }
+};
+
 exports.computeMembershipRate = computeMembershipRate;

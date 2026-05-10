@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import API, { getErrorMessage } from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 
 export default function ViewMembership() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [membership, setMembership] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [actionLoading, setActionLoading] = useState(false)
 
   useEffect(() => {
     const load = async () => {
@@ -36,6 +38,47 @@ export default function ViewMembership() {
     if (!endDate) return 0
     const days = Math.ceil((new Date(endDate) - new Date()) / (1000 * 60 * 60 * 24))
     return Math.max(0, days)
+  }
+
+  const handleCancel = async () => {
+    if (!membership?._id) return
+    if (!window.confirm('Are you sure you want to cancel your membership? This cannot be undone.')) return
+    setActionLoading(true)
+    try {
+      await API.put(`/memberships/${membership._id}/cancel`)
+      alert('Membership cancelled.')
+      setMembership(null)
+      setError('No active membership found')
+    } catch (err) {
+      alert(getErrorMessage(err, 'Failed to cancel membership'))
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleRenew = () => {
+    if (!window.confirm('Renewing will cancel your current membership and take you to the purchase page. Continue?')) return
+    handleCancelAndRedirect()
+  }
+
+  const handleModify = () => {
+    if (!window.confirm('Modifying facilities will cancel your current membership and take you to the purchase page where you can pick new facilities. Continue?')) return
+    handleCancelAndRedirect()
+  }
+
+  const handleCancelAndRedirect = async () => {
+    if (!membership?._id) {
+      navigate('/membership')
+      return
+    }
+    setActionLoading(true)
+    try {
+      await API.put(`/memberships/${membership._id}/cancel`)
+      navigate('/membership')
+    } catch (err) {
+      alert(getErrorMessage(err, 'Failed to cancel current membership'))
+      setActionLoading(false)
+    }
   }
 
   if (loading) {
@@ -164,14 +207,27 @@ export default function ViewMembership() {
               <div className="card-body">
                 <h6 className="text-nust-blue fw-bold mb-3">Quick Actions</h6>
                 <div className="d-grid gap-2">
-                  <button className="btn btn-nust btn-sm" disabled>
+                  <button
+                    className="btn btn-nust btn-sm"
+                    onClick={handleRenew}
+                    disabled={actionLoading}
+                  >
                     <i className="fas fa-redo me-2"></i>Renew Membership
                   </button>
-                  <button className="btn btn-outline-nust btn-sm" disabled>
+                  <button
+                    className="btn btn-outline-nust btn-sm"
+                    onClick={handleModify}
+                    disabled={actionLoading}
+                  >
                     <i className="fas fa-edit me-2"></i>Modify Facilities
                   </button>
-                  <button className="btn btn-outline-danger btn-sm" disabled>
-                    <i className="fas fa-times me-2"></i>Cancel Membership
+                  <button
+                    className="btn btn-outline-danger btn-sm"
+                    onClick={handleCancel}
+                    disabled={actionLoading}
+                  >
+                    <i className="fas fa-times me-2"></i>
+                    {actionLoading ? 'Working...' : 'Cancel Membership'}
                   </button>
                 </div>
               </div>
